@@ -184,7 +184,11 @@ Domain requirements describe the business rules and principles that govern ident
 | DR.IAM.060 | 0.1.0 | Draft | Issuing a new email verification code invalidates all previously issued verification codes for the same verification process. |
 | DR.IAM.061 | 0.1.0 | Draft | A changed email address must be verified again. |
 | DR.IAM.062 | 0.1.0 | Draft | The initial System Owner must have a verified email address before identity domain initialization can be completed. |
-
+| DR.IAM.063 | 0.1.0 | Draft | Usernames must contain at least 5 and at most 20 characters. |
+| DR.IAM.064 | 0.1.0 | Draft | Each permission must have a permission key and a description containing at least one non-whitespace character. |
+| DR.IAM.065 | 0.1.0 | Draft | Permission keys must contain at least 5 and at most 20 characters and must not contain whitespace. |
+| DR.IAM.066 | 0.1.0 | Draft | Permission descriptions must contain at least 10 and at most 50 characters. |
+| DR.IAM.067 | 0.1.0 | Draft | Only the System Owner and users with the Administrator role may register new permissions. |
 
 ## 6. Functional Requirements
 
@@ -749,10 +753,10 @@ Scenario 2: Incomplete registration data
 | Version | 0.1.0 |
 | Status | Draft |
 | Priority | Must Have |
-| Source | DR.IAM.034, DR.IAM.050, DR.IAM.051, DR.IAM.052, DR.IAM.053, DR.IAM.054, DR.IAM.055 |
+| Source | DR.IAM.034, DR.IAM.050, DR.IAM.051, DR.IAM.052, DR.IAM.053, DR.IAM.054, DR.IAM.055, DR.IAM.063 |
 | Author | Kevin Weigel |
 | Created | 2026-12-01 |
-| Updated | 2026-12-01 |
+| Updated | 2026-12-08 |
 | Dependencies | FR.IAM.008, FR.IAM.010 |
 
 **Requirement**
@@ -850,6 +854,15 @@ Scenario 9: Password containing Unicode characters
 - And all other applicable password requirements
   are satisfied.
 - Then the system accepts the password.
+
+Scenario 10: Username outside the allowed length range
+
+- Given an individual requesting local user registration.
+- And all other registration data is valid.
+- When the submitted username contains fewer than
+  5 characters or more than 20 characters.
+- Then the system rejects the registration request.
+- And no user account is created.
 
 #### FR.IAM.012 | Email Verification
 
@@ -973,6 +986,144 @@ Scenario 9: Verification completion
   resulting from the unverified email address.
 - And all other applicable access restrictions
   remain in effect.
+
+#### FR.IAM.013 | Permission Registration
+
+| Attribute | Value |
+|---|---|
+| Version | 0.1.0 |
+| Status | Draft |
+| Priority | Must Have |
+| Source | DR.IAM.064, DR.IAM.065, DR.IAM.066, DR.IAM.067 |
+| Author | Kevin Weigel |
+| Created | 2026-12-01 |
+| Updated | 2026-12-08 |
+| Dependencies | FR.IAM.001, FR.IAM.002, FR.IAM.003 |
+
+
+**Requirement**
+
+The system shall validate the permission key and description
+before registering a permission.
+
+A permission key shall contain at least 5 and at most
+20 characters and shall not contain whitespace.
+
+A permission description shall contain at least 10 and at most
+50 characters, including at least one non-whitespace character.
+
+The system shall permit permission registration only by
+the authenticated System Owner or an authenticated user
+with the Administrator role.
+
+**Rationale**
+
+Consistent permission keys and descriptions support clear
+permission definitions.
+
+Restricting registration to the System Owner and administrators
+provides controlled management of the permission catalog.
+
+**Acceptance Criteria**
+
+Scenario 1: Successful registration by the System Owner
+
+- Given an authenticated System Owner.
+- When the System Owner submits a permission key containing
+  5 to 20 characters without whitespace and a description
+  containing 10 to 50 characters, including at least one
+  non-whitespace character.
+- Then the system registers the permission.
+
+Scenario 2: Successful registration by an administrator
+
+- Given an authenticated user with the Administrator role.
+- When the administrator submits a valid permission key
+  and description.
+- Then the system registers the permission.
+
+Scenario 3: Accepted length boundaries
+
+- Given an authenticated System Owner or administrator.
+- And a description containing at least one non-whitespace character.
+- When a permission is submitted with a key without whitespace
+  and the following key and description lengths.
+- Then the system registers the permission for each combination.
+
+| Permission key length | Description length |
+|---|---|
+| 5 characters | 10 characters |
+| 5 characters | 50 characters |
+| 20 characters | 10 characters |
+| 20 characters | 50 characters |
+
+Scenario 4: Permission key outside the allowed length range
+
+- Given an authenticated System Owner or administrator.
+- And a valid description.
+- When the submitted permission key contains fewer than
+  5 characters or more than 20 characters.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 5: Permission key containing whitespace
+
+- Given an authenticated System Owner or administrator.
+- And a valid description.
+- When the submitted permission key contains whitespace,
+  including spaces, tabs or line breaks, at any position.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 6: Description outside the allowed length range
+
+- Given an authenticated System Owner or administrator.
+- And a valid permission key.
+- When the submitted description contains fewer than
+  10 characters or more than 50 characters.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 7: Missing or empty permission key
+
+- Given an authenticated System Owner or administrator.
+- And a valid description.
+- When the permission key is missing or empty.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 8: Missing or empty description
+
+- Given an authenticated System Owner or administrator.
+- And a valid permission key.
+- When the description is missing or empty.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 9: Registration without an authorized role
+
+- Given an authenticated user who is neither the System Owner
+  nor an administrator.
+- When the user submits a valid permission key and description.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 10: Unauthenticated registration
+
+- Given an unauthenticated individual.
+- When the individual submits a valid permission key
+  and description.
+- Then the system rejects the registration request.
+- And no permission is registered.
+
+Scenario 11: Description containing only whitespace
+
+- Given an authenticated System Owner or administrator.
+- And a valid permission key.
+- When the submitted description contains 10 to 50 characters
+  consisting solely of whitespace.
+- Then the system rejects the registration request.
+- And no permission is registered.
 
 ### 6.3 Authentication
 
